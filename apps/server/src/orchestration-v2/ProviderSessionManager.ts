@@ -1751,13 +1751,34 @@ export const layerWithOptions = (
           ([entry, releasedAt]) =>
             Option.match(entry, {
               onNone: () => Effect.void,
-              onSome: (entry) =>
-                Effect.gen(function* () {
-                  const detachedThread =
-                    input.detachedThreadId === undefined
-                      ? {}
-                      : { detachedThreadId: input.detachedThreadId };
-                  const releasedProviderThreads = yield* readReleasedProviderThreads({
+              onSome: Effect.fn("ProviderSessionManager.releaseEntry")(function* (entry) {
+                const detachedThread =
+                  input.detachedThreadId === undefined
+                    ? {}
+                    : { detachedThreadId: input.detachedThreadId };
+                const releasedProviderThreads = yield* readReleasedProviderThreads({
+                  entry,
+                  reason: input.reason,
+                  ...detachedThread,
+                });
+                if (input.cancelIdleFiber !== false) {
+                  yield* cancelIdleFiber(entry.idleFiber);
+                }
+                // Queued events can persist tool calls after the release-time scan.
+                const afterDrain = Effect.forEach(
+                  releasedProviderThreads,
+                  (thread) =>
+                    writeReleasedToolCallEvents(thread, releasedAt).pipe(
+                      Effect.andThen(writeReleasedSubagentEvents(thread, releasedAt)),
+                    ),
+                  { discard: true },
+                ).pipe(logReleaseFailure(input.providerSessionId));
+                if (input.gracefulSubscribers === true) {
+                  yield* endSubscribers(entry, afterDrain);
+                } else if (input.reason === "server_shutdown") {
+                  yield* interruptSubscribers(entry);
+                } else {
+                  yield* failSubscribers(
                     entry,
                     reason: input.reason,
                     ...detachedThread,
