@@ -235,7 +235,6 @@ describe("readManagedPolicy", () => {
               text("SupportUrl", ""),
               // Registry names ignore case.
               text("maxRuntimeMode", "auto-accept-edits"),
-              dword("Telemetry", 0),
               text("Settings", '{"enableAgentBrowserAccess": {"value": false, "locked": true}}'),
               text("UpdatesMode", "off"),
               dword("AllowNightly", 1),
@@ -256,7 +255,6 @@ describe("readManagedPolicy", () => {
           settings: { enableAgentBrowserAccess: { value: false, locked: true } },
           limits: {
             maxRuntimeMode: "auto-accept-edits",
-            telemetry: false,
             updates: { mode: "off", allowNightly: true },
             clients: ["desktop", "local-browser", "remote"],
             providers: { allowedDrivers: ["codex", "claudeAgent", "UnknownDriver"] },
@@ -278,12 +276,12 @@ describe("readManagedPolicy", () => {
               dword("AllowedDrivers", 0),
               dword("Updates", 0),
               dword("AllowNightly", 0),
-              dword("Telemetry", 0),
+              dword("Connect", 0),
             ],
             disabledGroups,
           ),
         ),
-        { schemaVersion: 1, organization: "Société 日本 ✓", limits: { telemetry: false } },
+        { schemaVersion: 1, organization: "Société 日本 ✓", limits: { connect: false } },
       );
       // With nothing else configured, that is no policy rather than one missing Organization.
       assert.isUndefined(
@@ -297,7 +295,7 @@ describe("readManagedPolicy", () => {
 
       // Anything the template does not write fails closed rather than being ignored.
       for (const [registry, reason] of [
-        [policyKey([organization, dword("Telemetry", 2)]), "DWORD of 0 or 1"],
+        [policyKey([organization, dword("Connect", 2)]), "DWORD of 0 or 1"],
         [policyKey([organization, text("MaxMode", "auto")]), "not a T3 Code policy value"],
         [policyKey([organization], { Other: { x: 1 } }), "Other is not a T3 Code policy key"],
         [

@@ -90,7 +90,7 @@ const feedbackListCommand = Command.make("list", { ...authLocationFlags, json: j
               report.kind,
               report.subject || "-",
               report.userRequested ? "approved" : "unprompted",
-              report.sent ? "sent" : "local",
+              "local",
             ].join("  "),
           );
           yield* Console.log(`  expected: ${report.expected}`);
@@ -136,7 +136,7 @@ export const feedbackCommand = Command.make("feedback", {
   ),
 }).pipe(
   Command.withDescription(
-    "Send feedback about T3 Code to the T3 team. Needs Agent feedback set to Automatic in Settings > Labs; to approve a report first, ask your agent in a thread.",
+    "Save feedback about T3 Code in this environment's local database. It is never sent to T3 or another service. Needs Agent feedback set to Automatic in Settings > Labs; to approve a requested report, ask your agent in a thread.",
   ),
   Command.withHandler(({ baseDir, kind, subject, expected, actual, workaround }) =>
     withThreadTools(

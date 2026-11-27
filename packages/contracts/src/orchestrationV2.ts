@@ -2049,14 +2049,13 @@ const OrchestrationV2HandoffRequestFields = {
 } as const;
 
 /**
- * A report the user asked the agent to send to the T3 team, shown for approval. Send stores and
- * sends exactly `preview`, with `conversationTrace` as its trace if the user included the
- * conversation. Once answered, the card keeps only what was sent.
+ * A report the user asked the agent to save locally, shown for approval. On approval, the report
+ * stays in the environment's local database; the persisted `sent` status never means remote delivery.
  */
 const OrchestrationV2FeedbackRequestFields = {
   type: Schema.Literal("feedback_request"),
   preview: AgentFeedbackPreview,
-  /** The preview's trace with message text, sent instead if the user includes the conversation. */
+  /** The preview's trace with message text, saved instead if the user includes the conversation. */
   conversationTrace: Schema.optionalKey(AgentFeedbackTrace),
   feedbackStatus: AgentFeedbackRequestStatus,
 } as const;
@@ -4422,7 +4421,7 @@ const OrchestrationV2InternalCommand = Schema.Union([
     fields: Schema.optional(Schema.Array(OrchestrationV2SecretRequestField)),
     secretStatus: OrchestrationV2SecretRequestStatus,
   }),
-  /** Internal so no client can mark a report sent without it being stored and sent. */
+  /** Internal so no client can mark a report saved locally without storing it first. */
   Schema.Struct({
     type: Schema.Literal("feedback_request.record"),
     commandId: CommandId,

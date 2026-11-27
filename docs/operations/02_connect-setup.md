@@ -15,6 +15,14 @@ T3CODE_RELAY_URL=https://relay.example.com
 
 `CLERK_SECRET_KEY` belongs only in relay secrets, never in client config. Client and bundled-server builds embed these values at build time; EAS preview/production environments need the publishable key, JWT template, and relay URL.
 
+## Running your own relay
+
+The clients accept a custom HTTPS relay origin. A private deployment uses the existing relay stack with your own Cloudflare, PlanetScale, and Clerk accounts; this is not a vendor-independent or on-prem service. The relay Worker handles account links and mint requests, while clients send normal environment traffic directly through Cloudflare Tunnels. See the [relay deployment runbook](../../infra/relay/README.md#deployment) for the infrastructure and credentials.
+
+For a standalone deployment, create the `prod` stage in your own accounts first; personal stages depend on that stage's database. After deployment, set `T3CODE_RELAY_URL` and your Clerk publishable key, JWT template, and CLI OAuth client ID in the source build config. Set `T3CODE_HOSTED_APP_URL` to the HTTPS origin of your own hosted web client so Connect approvals and thread links return to it. The bundled server/CLI reads these values at build time; web builds use the corresponding `VITE_T3CODE_RELAY_URL`, `VITE_CLERK_PUBLISHABLE_KEY`, `VITE_CLERK_JWT_TEMPLATE`, and `VITE_HOSTED_APP_URL` values; mobile EAS builds use the public relay, Clerk, and hosted-app settings documented in [the mobile build guide](../../apps/mobile/README.md#eas-builds).
+
+The relay URL and hosted-app URL must be HTTPS origins. Configure the Clerk Native API, OAuth redirects, and JWT template for your own client domains using the setup below. Never put relay-side Clerk secrets in client build config.
+
 ## Clerk setup
 
 ### CLI OAuth application

@@ -25,9 +25,20 @@ describe("loadRepoEnv", () => {
       NodePath.join(repoRoot, ".env.local"),
       "T3CODE_CLERK_PUBLISHABLE_KEY=pk_local\nT3CODE_CLERK_JWT_TEMPLATE=template_local\nT3CODE_CLERK_CLI_OAUTH_CLIENT_ID=oauth_local\nT3CODE_RELAY_URL=https://local.example.test\n",
     );
+    NodeFS.appendFileSync(
+      NodePath.join(repoRoot, ".env"),
+      "T3CODE_HOSTED_APP_URL=https://root-app.example.test\n",
+    );
+    NodeFS.appendFileSync(
+      NodePath.join(repoRoot, ".env.local"),
+      "T3CODE_HOSTED_APP_URL=https://local-app.example.test\n",
+    );
 
     expect(loadRepoEnv({ baseEnv: {}, repoRoot }).T3CODE_RELAY_URL).toBe(
       "https://local.example.test",
+    );
+    expect(loadRepoEnv({ baseEnv: {}, repoRoot }).T3CODE_HOSTED_APP_URL).toBe(
+      "https://local-app.example.test",
     );
     expect(
       loadRepoEnv({
@@ -36,6 +47,7 @@ describe("loadRepoEnv", () => {
           T3CODE_CLERK_JWT_TEMPLATE: "template_ci",
           T3CODE_CLERK_CLI_OAUTH_CLIENT_ID: "oauth_ci",
           T3CODE_RELAY_URL: "https://ci.example.test",
+          T3CODE_HOSTED_APP_URL: "https://ci-app.example.test",
         },
         repoRoot,
       }),
@@ -48,6 +60,7 @@ describe("loadRepoEnv", () => {
       VITE_CLERK_JWT_TEMPLATE: "template_ci",
       EXPO_PUBLIC_CLERK_JWT_TEMPLATE: "template_ci",
       T3CODE_RELAY_URL: "https://ci.example.test",
+      T3CODE_HOSTED_APP_URL: "https://ci-app.example.test",
       VITE_T3CODE_RELAY_URL: "https://ci.example.test",
     });
   });

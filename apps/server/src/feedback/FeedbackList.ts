@@ -27,14 +27,13 @@ export const readFeedbackReports = Effect.gen(function* () {
   );
   if ((table?.count ?? 0) === 0) return [];
   const rows = yield* sql<
-    Omit<FeedbackReport, "sent" | "userRequested" | "trace"> & {
-      readonly sent: number;
+    Omit<FeedbackReport, "userRequested" | "trace"> & {
       readonly userRequested: number;
       readonly trace: string | null;
     }
   >`
     SELECT id, thread_id AS "threadId", created_at AS "createdAt", kind, subject,
-      expected, actual, workaround, user_requested AS "userRequested", trace, source, sent
+      expected, actual, workaround, user_requested AS "userRequested", trace, source
     FROM agent_feedback ORDER BY rowid DESC LIMIT ${LIST_LIMIT}`.pipe(
     Effect.mapError((cause) => new FeedbackStorageError({ cause })),
   );
@@ -45,7 +44,6 @@ export const readFeedbackReports = Effect.gen(function* () {
         ...row,
         trace,
         userRequested: row.userRequested === 1,
-        sent: row.sent === 1,
       })),
     ),
   );

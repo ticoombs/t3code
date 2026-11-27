@@ -31,7 +31,7 @@ export const AgentFeedbackTrace = Schema.Struct({
 });
 export type AgentFeedbackTrace = typeof AgentFeedbackTrace.Type;
 
-/** Exactly what a requested report sends once the user approves it, already scrubbed. */
+/** The report fields stored locally after the user approves a requested report. */
 export const AgentFeedbackPreview = Schema.Struct({
   kind: AgentFeedbackKind,
   subject: Schema.String,
@@ -42,6 +42,7 @@ export const AgentFeedbackPreview = Schema.Struct({
 });
 export type AgentFeedbackPreview = typeof AgentFeedbackPreview.Type;
 
+/** Persisted `sent` is a legacy status for locally saved reports; no remote send occurs. */
 export const AgentFeedbackRequestStatus = Schema.Literals([
   "pending",
   "sent",
@@ -54,7 +55,7 @@ export const AgentFeedbackAnswerInput = Schema.Struct({
   threadId: ThreadId,
   turnItemId: TurnItemId,
   answer: Schema.Literals(["send", "decline"]),
-  /** Send the card's conversation trace instead of its outline. */
+  /** Save the card's report locally; `send` is the persisted legacy answer value. */
   includeConversation: Schema.optionalKey(Schema.Boolean),
 });
 export type AgentFeedbackAnswerInput = typeof AgentFeedbackAnswerInput.Type;
@@ -63,7 +64,7 @@ const AGENT_FEEDBACK_REQUEST_FAILURE_MESSAGES = {
   load_failed: "Could not load the feedback report.",
   not_found: "This feedback report no longer exists.",
   already_answered: "This feedback report was already answered.",
-  feedback_off: "Agent feedback is off, so this report was not sent.",
+  feedback_off: "Agent feedback is off, so this report was not saved.",
   record_failed: "Could not record your answer.",
 } as const;
 

@@ -250,10 +250,7 @@ function layerTest(input: {
   readonly focusedWindow?: Electron.BrowserWindow;
   readonly fallbackWindow?: Electron.BrowserWindow;
   readonly platform?: NodeJS.Platform;
-  readonly appearanceWindows?: ReadonlyArray<{
-    readonly window: Electron.BrowserWindow;
-    readonly titleBarOverlay: boolean;
-  }>;
+  readonly appearanceWindows?: ReadonlyArray<Electron.BrowserWindow>;
   readonly primaryPasteEnabled?: boolean;
   readonly previewPasskeyBridgeEnabled?: boolean;
 }) {
@@ -316,13 +313,7 @@ function layerTest(input: {
     sendAll: () => Effect.void,
     destroyAll: input.destroyAll ?? Effect.void,
     syncAllAppearance: (sync) =>
-      input.appearanceWindows === undefined
-        ? sync(input.window, { titleBarOverlay: true })
-        : Effect.forEach(
-            input.appearanceWindows,
-            ({ window, titleBarOverlay }) => sync(window, { titleBarOverlay }),
-            { discard: true },
-          ),
+      Effect.forEach(input.appearanceWindows ?? [input.window], sync, { discard: true }),
   } satisfies ElectronWindow.ElectronWindow["Service"]);
 
   return DesktopWindow.layer.pipe(
@@ -388,6 +379,39 @@ const captureOne = DesktopSnapShotId.make("11111111-1111-4111-8111-111111111111"
 const captureTwo = DesktopSnapShotId.make("22222222-2222-4222-8222-222222222222");
 
 describe("DesktopWindow", () => {
+  it.effect.each(["darwin", "win32", "linux"] as const)(
+    "removes the native close control on $platform",
+    (platform) =>
+      Effect.gen(function* () {
+        const fake = makeFakeBrowserWindow();
+        const createCount = yield* Ref.make(0);
+        const mainWindow = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
+        const createdWindowOptions: Electron.BrowserWindowConstructorOptions[] = [];
+        const layer = layerTest({
+          window: fake.window,
+          createCount,
+          mainWindow,
+          createdWindowOptions,
+          platform,
+        });
+
+        yield* Effect.gen(function* () {
+          const desktopWindow = yield* DesktopWindow.DesktopWindow;
+          yield* desktopWindow.handleBackendReady(new URL("http://127.0.0.1:3773"));
+
+          const options = createdWindowOptions[0];
+          assert.isDefined(options);
+          assert.isFalse(options.closable);
+          if (platform === "darwin") {
+            assert.equal(options.titleBarStyle, "hiddenInset");
+          } else {
+            assert.equal(options.titleBarStyle, "hidden");
+            assert.isUndefined(options.titleBarOverlay);
+          }
+        }).pipe(Effect.provide(layer));
+      }),
+  );
+
   it("restores bounds only when the window fits within a connected display", () => {
     const persistedBounds = { x: 2040, y: 80, width: 1320, height: 880 };
     const displays = [

@@ -29,17 +29,10 @@ const UNMANAGEABLE_KEYS: ReadonlySet<string> = new Set([
   "projectScriptOverrides",
 ]);
 
-/**
- * Startup resolves OTLP endpoints from the settings file and desktop bootstrap input before the policy
- * loads, and the user's OTLP environment variables outrank them, so a managed value would look
- * enforced without being.
- */
-const ENVIRONMENT_OVERRIDDEN_KEYS: ReadonlySet<string> = new Set(["observability"]);
-
 /** Legacy settings the server derives from another on every write; manage that one instead. */
-const DERIVED_FROM: ReadonlyMap<string, string> = new Map([
-  ["compactIdleThreads", "idleCompaction"],
-]);
+const DERIVED_FROM: Readonly<Record<string, string>> = {
+  compactIdleThreads: "idleCompaction",
+};
 
 /**
  * Settings another one overrides when it is set: `worktreeCleanup`, also per project, wins over
@@ -266,12 +259,7 @@ export function listManageableSettings() {
       : [[path, value]];
   };
   return Object.entries(ServerSettings.fields)
-    .filter(
-      ([key]) =>
-        !UNMANAGEABLE_KEYS.has(key) &&
-        !ENVIRONMENT_OVERRIDDEN_KEYS.has(key) &&
-        !DERIVED_FROM.has(key),
-    )
+    .filter(([key]) => !UNMANAGEABLE_KEYS.has(key) && !Object.hasOwn(DERIVED_FROM, key))
     .flatMap(([key, field]) => leaves(key, getPath(builtIn, [key]), field.ast))
     .toSorted(([left], [right]) => left.localeCompare(right));
 }
@@ -294,13 +282,7 @@ export function makeManagedSettings(
     if (!(head in ServerSettings.fields) || UNMANAGEABLE_KEYS.has(head)) {
       return { _tag: "Invalid", reason: `"${path}" is not a setting this version can manage` };
     }
-    if (ENVIRONMENT_OVERRIDDEN_KEYS.has(head)) {
-      return {
-        _tag: "Invalid",
-        reason: `"${path}" is resolved at startup from each user's environment, settings file and desktop bootstrap input, which a policy cannot override`,
-      };
-    }
-    const source = DERIVED_FROM.get(head);
+    const source = DERIVED_FROM[head];
     if (source !== undefined) {
       return {
         _tag: "Invalid",
@@ -487,7 +469,7 @@ export function makeManagedSettings(
   const withoutLegacyChoices = (persisted: unknown): unknown => {
     if (!isRecord(persisted) || !isRecord(defaultsTree)) return defaultsTree;
     const kept = { ...defaultsTree };
-    for (const [legacy, source] of DERIVED_FROM) {
+    for (const [legacy, source] of Object.entries(DERIVED_FROM)) {
       if (persisted[legacy] !== undefined && persisted[source] === undefined) delete kept[source];
     }
     return kept;
@@ -500,7 +482,7 @@ export function makeManagedSettings(
       const atomicAt = entry.segments.findIndex(isAtomic);
       return atomicAt === -1 ? entry.segments : entry.segments.slice(0, atomicAt + 1);
     }),
-    ...[...DERIVED_FROM]
+    ...Object.entries(DERIVED_FROM)
       .filter(([, source]) => defaults.some((entry) => entry.path === source))
       .map(([legacy]) => [legacy]),
   ];

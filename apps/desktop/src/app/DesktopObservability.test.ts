@@ -6,8 +6,6 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
-import * as HttpClient from "effect/http/HttpClient";
-import * as HttpClientResponse from "effect/http/HttpClientResponse";
 
 import * as DesktopConfig from "./DesktopConfig.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
@@ -70,52 +68,8 @@ const layerEnvironmentFor = (
     ),
   );
 
-interface ExportedRequest {
-  readonly url: string;
-  readonly headers: Readonly<Record<string, string>>;
-  readonly body: string;
-}
-
-const layerCollector = (requests: Array<ExportedRequest>) =>
-  Layer.succeed(
-    HttpClient.HttpClient,
-    HttpClient.make((request) =>
-      Effect.sync(() => {
-        requests.push({
-          url: request.url,
-          headers: request.headers,
-          body:
-            request.body._tag === "Uint8Array" ? new TextDecoder().decode(request.body.body) : "",
-        });
-        return HttpClientResponse.fromWeb(request, new Response(null, { status: 200 }));
-      }),
-    ),
-  );
-
-// A developer's own OTEL_* variables would otherwise pick the endpoints.
+// A developer's own environment would otherwise change the layers under test.
 const layerEmptyEnv = ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }));
-
-const encodeObservabilitySettingsFile = Schema.encodeSync(
-  Schema.fromJsonString(
-    Schema.Struct({ observability: Schema.Record(Schema.String, Schema.String) }),
-  ),
-);
-
-const writeObservabilitySettings = Effect.fn(function* (
-  environmentLayer: ReturnType<typeof layerEnvironmentFor>,
-  observability: Readonly<Record<string, string>>,
-) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const { path, serverSettingsPath } = yield* Effect.gen(function* () {
-    const environment = yield* DesktopEnvironment.DesktopEnvironment;
-    return environment;
-  }).pipe(Effect.provide(environmentLayer));
-  yield* fileSystem.makeDirectory(path.dirname(serverSettingsPath), { recursive: true });
-  yield* fileSystem.writeFileString(
-    serverSettingsPath,
-    encodeObservabilitySettingsFile({ observability }),
-  );
-});
 
 describe("DesktopObservability", () => {
   it.effect("buffers backend child output and persists it only when a failure is reported", () =>

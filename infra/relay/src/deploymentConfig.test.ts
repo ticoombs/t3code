@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { isManagedEndpointHostname } from "./deploymentConfig.ts";
+import {
+  managedEndpointHostname,
+  isManagedEndpointHostname,
+  relayOwnsManagedEndpointZone,
+} from "./deploymentConfig.ts";
+
+describe("relayOwnsManagedEndpointZone", () => {
+  it("keeps the shared Cloudflare zone owned by production", () => {
+    expect(relayOwnsManagedEndpointZone("prod")).toBe(true);
+    expect(relayOwnsManagedEndpointZone("dev_julius")).toBe(false);
+  });
+});
 
 describe("managed endpoint names", () => {
   it("rejects hostnames outside the relay zone", () => {

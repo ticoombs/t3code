@@ -238,7 +238,7 @@ function makePushNotificationRequest(input: {
 }
 
 // The request URL ends in the device token. The client span records the URL,
-// and so does an HTTP client error's message, so neither reaches telemetry.
+// and so does an HTTP client error's message, so the device token must not reach either.
 const withoutClientSpan = Effect.provideService(HttpClient.TracerDisabledWhen, () => true);
 
 function causeWithoutRequestUrl(cause: unknown): unknown {

@@ -5,8 +5,9 @@ import type { ProviderAdapterV2RuntimePolicy } from "./ProviderAdapter.ts";
 /** None while agent feedback is off, so users who never opt in pay no context for it. */
 const AGENT_FEEDBACK_INSTRUCTIONS = {
   off: "",
-  "on-request": "Use `t3_feedback` only when the user asks you to send T3 feedback.",
-  auto: "`t3_feedback` reports are wanted and cheap. Send one, then continue, when a T3 tool or `t3` command fails or gives a wrong result, the user corrects how you use T3 Code, or a T3 capability you looked for is missing. Once per problem; also when the user asks. Only about T3 Code, never the user's code or other tools.",
+  "on-request":
+    "Use `t3_feedback` only when the user asks to save a local T3 Code report. It stays in the environment's database and is never sent to T3. If asked to send one to T3, explain delivery is unavailable and ask whether they'd like a local copy; don't call until they agree.",
+  auto: "`t3_feedback` stores reports only in this environment's local database; it never uploads them to T3. In Automatic mode, save one local report, then continue, when a T3 tool or `t3` command fails or gives a wrong result, the user corrects how you use T3 Code, or a T3 capability you looked for is missing. Once per problem; also when the user asks to save locally. Only about T3 Code, never the user's code or other tools. If asked for T3 delivery, explain it's unavailable; do not claim the report reached T3.",
 } satisfies Record<AgentFeedbackMode, string>;
 
 /** Session-invariant; harnesses with a native system-prompt append can carry it once per session. */

@@ -282,16 +282,20 @@ const AGENT_FEEDBACK_CHOICES: ReadonlyArray<{
   readonly label: string;
   readonly description: string;
 }> = [
-  { mode: "off", label: msg("Off"), description: msg("Agents send no feedback to the T3 team.") },
+  { mode: "off", label: msg("Off"), description: msg("No agent feedback reports are saved.") },
   {
     mode: "on-request",
     label: msg("When I ask"),
-    description: msg("When you ask, you see a short report and send it if you approve."),
+    description: msg(
+      "When you ask, agents prepare a local report about T3 Code for your review. Approved reports stay in this environment's database; they are not sent to T3.",
+    ),
   },
   {
     mode: "auto",
     label: msg("Automatic"),
-    description: msg("Agents also report T3 Code problems they hit on their own."),
+    description: msg(
+      "Agents also save local reports about T3 Code problems they encounter, such as a tool failure. Reports stay in this environment's database.",
+    ),
   },
 ];
 

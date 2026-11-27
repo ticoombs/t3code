@@ -1,0 +1,60 @@
+name: Watch upstream stable releases
+
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    if: github.repository == 'ticoombs/t3code'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout desktop version
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: apps/desktop/package.json
+          sparse-checkout-cone-mode: false
+
+      - name: Open one review issue for each upstream stable release
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        with:
+          script: |
+            const fs = require('node:fs');
+            const currentVersion = JSON.parse(fs.readFileSync('apps/desktop/package.json', 'utf8')).version;
+            const { data: release } = await github.rest.repos.getLatestRelease({
+              owner: 'pingdotgg',
+              repo: 't3code',
+            });
+            const upstreamVersion = release.tag_name.replace(/^v/u, '');
+            if (upstreamVersion === currentVersion) {
+              core.info(`Fork version ${currentVersion} matches upstream stable.`);
+              return;
+            }
+
+            const title = `Review upstream T3 Code ${release.tag_name}`;
+            const { data: existing } = await github.rest.issues.listForRepo({
+              ...context.repo,
+              state: 'all',
+              per_page: 100,
+            });
+            if (existing.some((issue) => issue.title === title)) {
+              core.info(`Already tracked ${release.tag_name}.`);
+              return;
+            }
+
+            await github.rest.issues.create({
+              ...context.repo,
+              title,
+              body: [
+                `Upstream published [${release.tag_name}](${release.html_url}); this fork's desktop package is ${currentVersion}.`,
+                '',
+                'Review the upstream changes before updating this fork. Preserve the desktop close-control policy and keep `apps/desktop/src/window/DesktopWindow.test.ts` passing on Linux, Windows, and macOS. Confirm the telemetry removal remains intact before building and replacing the AppImage.',
+                '',
+                'This workflow only opens a review issue; it does not merge or build unreviewed upstream code.',
+              ].join('\n'),
+            });

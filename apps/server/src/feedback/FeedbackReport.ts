@@ -39,7 +39,6 @@ const storedFields = {
   threadId: Schema.NullOr(Schema.String),
   createdAt: Schema.String,
   source: Schema.Literals(["mcp", "cli"]),
-  sent: Schema.Boolean,
 };
 
 export const FeedbackReport = Schema.Struct({
@@ -56,9 +55,9 @@ export const FeedbackSubmitResult = Schema.Struct({
 });
 
 export const FEEDBACK_AWAITING_APPROVAL_NOTE =
-  "The user sees this report in a card and chooses there whether to send it and whether to include the conversation. Nothing is sent until they do, and you will not learn their choice. Do not wait for it or send it another way. Call again only if the user asks to change it; that shows a new card.";
+  "The user sees a card to save this report in the T3 Code environment's local database and chooses whether to include the conversation. This feature never sends reports to T3 or another service. You will not learn whether they saved it. Continue without waiting; do not claim the report was sent. Call this tool again only if the user asks to change it, which shows a new card.";
 
-/** What `t3_feedback` answers for a requested report: shown to the user, not yet sent. */
+/** What `t3_feedback` answers for a requested report: shown to the user, not yet saved locally. */
 export const FeedbackAwaitingApproval = Schema.Struct({
   status: Schema.Literal("awaiting_approval"),
   note: Schema.String,
@@ -95,11 +94,11 @@ export class FeedbackLimitError extends Schema.TaggedError<FeedbackLimitError>()
   override get message() {
     switch (this.scope) {
       case "turn":
-        return `This turn already sent ${MAX_REPORTS_PER_TURN} agent feedback reports; nothing was sent.`;
+        return `This turn already saved ${MAX_REPORTS_PER_TURN} agent feedback reports; nothing else was saved.`;
       case "cards":
         return `This turn already showed the user ${MAX_REPORTS_PER_TURN} agent feedback reports to approve; nothing was shown.`;
       case "hour":
-        return `This machine already sent ${MAX_REPORTS_OUTSIDE_TURNS_PER_HOUR} agent feedback reports outside a turn in the last hour; nothing was sent.`;
+        return `This environment already saved ${MAX_REPORTS_OUTSIDE_TURNS_PER_HOUR} agent feedback reports outside a turn in the last hour; nothing else was saved.`;
     }
   }
 }
@@ -110,8 +109,8 @@ export class FeedbackNotRequestedError extends Schema.TaggedError<FeedbackNotReq
 ) {
   override get message() {
     return this.source === "cli"
-      ? "Agent feedback is set to When I ask: ask your agent in a thread to send it, so you can approve what is sent."
-      : "Agent feedback is set to When I ask: send a report only when the user asks for one.";
+      ? "Agent feedback is set to When I ask: ask the user to approve a local report in a thread. CLI reports require Automatic."
+      : "Agent feedback is set to When I ask: save a local report only when the user asks for one.";
   }
 }
 
