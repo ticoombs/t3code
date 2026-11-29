@@ -30,12 +30,23 @@ jobs:
               owner: 'pingdotgg',
               repo: 't3code',
             });
+            if (typeof release.tag_name !== 'string' || release.tag_name.length === 0) {
+              core.setFailed('The upstream latest-release response has no tag name.');
+              return;
+            }
             const upstreamVersion = release.tag_name.replace(/^v/u, '');
             if (upstreamVersion === currentVersion) {
               core.info(`Fork version ${currentVersion} matches upstream stable.`);
               return;
             }
 
+            const { data: fork } = await github.rest.repos.get(context.repo);
+            if (!fork.has_issues) {
+              core.setFailed(
+                `Upstream published ${release.tag_name} (${release.html_url}); review this run because issues are disabled on this fork. Preserve the desktop close-control policy and keep the telemetry removal intact.`,
+              );
+              return;
+            }
             const title = `Review upstream T3 Code ${release.tag_name}`;
             const { data: existing } = await github.rest.issues.listForRepo({
               ...context.repo,
