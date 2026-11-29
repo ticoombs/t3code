@@ -26,6 +26,7 @@ jobs:
           script: |
             const fs = require('node:fs');
             const currentVersion = JSON.parse(fs.readFileSync('apps/desktop/package.json', 'utf8')).version;
+            const forkBaseVersion = currentVersion.replace(/-heretic$/u, '');
             const { data: release } = await github.rest.repos.getLatestRelease({
               owner: 'pingdotgg',
               repo: 't3code',
@@ -35,8 +36,8 @@ jobs:
               return;
             }
             const upstreamVersion = release.tag_name.replace(/^v/u, '');
-            if (upstreamVersion === currentVersion) {
-              core.info(`Fork version ${currentVersion} matches upstream stable.`);
+            if (upstreamVersion === forkBaseVersion) {
+              core.info(`Fork version ${currentVersion} tracks upstream stable ${upstreamVersion}.`);
               return;
             }
 
