@@ -156,14 +156,14 @@ function PendingFeedbackRequest(props: {
         </Text>
       ) : null}
       <Button
-        label={gt("Save locally")}
+        label={gt`Save locally`}
         tone="primary"
         fullWidth
         disabled={submitting || !canAnswer}
         onPress={() => void send("send")}
       />
       <Button
-        label={gt("Don't save")}
+        label={gt`Don't save`}
         tone="text"
         disabled={submitting || !canAnswer}
         onPress={() => void send("decline")}
