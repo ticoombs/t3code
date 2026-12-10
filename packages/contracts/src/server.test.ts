@@ -688,10 +688,6 @@ describe("sparse ServerSettings wire encoding", () => {
         worktreeOnMerge: true,
         logsAfterDays: 14,
       },
-      observability: {
-        ...DEFAULT_SERVER_SETTINGS.observability,
-        otlpTracesUrl: "https://collector.example.test/v1/traces",
-      },
       cloudSpeechCredentials: {
         ...DEFAULT_SERVER_SETTINGS.cloudSpeechCredentials,
         openai: "configured",
