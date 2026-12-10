@@ -19,7 +19,6 @@ import * as Queue from "effect/Queue";
 import {
   HttpClient,
   HttpClientRequest,
-  HttpClientResponse,
   HttpRouter,
   HttpServerRequest,
   HttpServerResponse,
